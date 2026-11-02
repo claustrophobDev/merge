@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Merge.Core/Merge.Core.csproj" />
+    <Project Path="src/Merge.Desktop/Merge.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Merge.Tests/Merge.Tests.csproj" />
+  </Folder>
+</Solution>

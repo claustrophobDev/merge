@@ -1,0 +1,61 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Merge.Desktop.App"
+             RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="PanelBackground">#F3F5F6</SolidColorBrush>
+          <SolidColorBrush x:Key="TableBackground">#FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="SubtleForeground">#4C5B64</SolidColorBrush>
+          <SolidColorBrush x:Key="PanelBorder">#D7DEE1</SolidColorBrush>
+          <SolidColorBrush x:Key="PreviewBackground">#EBF5F2</SolidColorBrush>
+          <SolidColorBrush x:Key="MergeAccent">#0B6657</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="PanelBackground">#202426</SolidColorBrush>
+          <SolidColorBrush x:Key="TableBackground">#191D20</SolidColorBrush>
+          <SolidColorBrush x:Key="SubtleForeground">#A9B7BE</SolidColorBrush>
+          <SolidColorBrush x:Key="PanelBorder">#394146</SolidColorBrush>
+          <SolidColorBrush x:Key="PreviewBackground">#203A34</SolidColorBrush>
+          <SolidColorBrush x:Key="MergeAccent">#78D3BE</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#007462" />
+        <ColorPaletteResources x:Key="Dark" Accent="#64C7B0" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+    <Style Selector="Window">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Background" Value="{DynamicResource TableBackground}" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="MinHeight" Value="30" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource SubtleForeground}" />
+    </Style>
+    <Style Selector="GridSplitter">
+      <Setter Property="Background" Value="{DynamicResource PanelBorder}" />
+    </Style>
+    <Style Selector="ComboBox.editor">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ListBox.sidebar">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+  </Application.Styles>
+</Application>
