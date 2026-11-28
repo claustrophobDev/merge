@@ -128,6 +128,20 @@ public sealed class TableFileTests : IDisposable
         Assert.Equal("Волна", winner[3]);
     }
 
+    [Fact]
+    public async Task ExcelExportWritesValuesBeyondExcelPrecisionAsText()
+    {
+        var path = FilePath("precision.xlsx");
+        var table = new TableData(["Цена", "Точное значение"], [[1234.56m, 1234567890.12345678m]]);
+        await TableFiles.WriteAsync(path, table, new(), token: TestContextToken);
+
+        using var workbook = new XLWorkbook(path);
+        var sheet = workbook.Worksheet(1);
+        Assert.Equal(1234.56, sheet.Cell("A2").GetDouble());
+        Assert.Equal(XLDataType.Text, sheet.Cell("B2").DataType);
+        Assert.Equal("1234567890.12345678", sheet.Cell("B2").GetString());
+    }
+
     private static CancellationToken TestContextToken => TestContext.Current.CancellationToken;
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);

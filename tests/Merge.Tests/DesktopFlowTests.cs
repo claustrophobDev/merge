@@ -79,21 +79,41 @@ public sealed class DesktopFlowTests
     }
 
     [AvaloniaFact]
-    public async Task LargePreviewRunsOffTheUiThreadAndCanBeCancelled()
+    public async Task LargeTableVirtualizesRowsAndPreviewCanBeCancelled()
     {
-        var viewModel = new WorkspaceViewModel(new WorkspaceStore("unused.db"));
-        var rows = Enumerable.Range(0, 180_000).Select(i => new object?[] { i.ToString("D8") }).Reverse().ToArray();
-        var data = new TableData(["Артикул"], rows);
-        viewModel.Active = new TableDocument("Прайс", "price.csv", new(), data);
+        var directory = Directory.CreateTempSubdirectory("merge-large-ui-").FullName;
+        var viewModel = new WorkspaceViewModel(new WorkspaceStore(Path.Combine(directory, "workspace.db")));
+        var window = new MainWindow(viewModel);
+        try
+        {
+            window.Show();
+            await WaitForIdle(viewModel);
+            var rows = Enumerable.Range(0, 180_000).Select(i => new object?[] { i.ToString("D8") }).Reverse().ToArray();
+            var data = new TableData(["Артикул"], rows);
+            var document = new TableDocument("Прайс", "price.csv", new(), data);
+            viewModel.Documents.Add(document);
+            viewModel.Active = document;
 
-        var preview = viewModel.PreviewAsync("Сортировка", [new(OperationKind.Sort, ["Артикул"])]);
-        Assert.True(viewModel.IsBusy);
-        await viewModel.Cancel();
+            var grid = window.FindControl<DataGrid>("TableGrid")!;
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            Assert.InRange(grid.GetVisualDescendants().OfType<DataGridRow>().Count(), 1, 100);
 
-        Assert.False(await preview);
-        Assert.False(viewModel.HasPreview);
-        Assert.False(viewModel.IsBusy);
-        Assert.Same(data, viewModel.Active.Table);
+            var preview = viewModel.PreviewAsync("Сортировка", [new(OperationKind.Sort, ["Артикул"])]);
+            Assert.True(viewModel.IsBusy);
+            await viewModel.Cancel();
+
+            Assert.False(await preview);
+            Assert.False(viewModel.HasPreview);
+            Assert.False(viewModel.IsBusy);
+            Assert.Same(data, viewModel.Active.Table);
+        }
+        finally
+        {
+            window.Close();
+            SqliteConnection.ClearAllPools();
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     private static void Click(Window window, string name)

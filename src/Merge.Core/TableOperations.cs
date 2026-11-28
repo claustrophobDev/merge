@@ -226,6 +226,7 @@ public static class TableOperations
                 {
                     (DateTime first, DateTime second) => first.CompareTo(second),
                     (bool first, bool second) => first.CompareTo(second),
+                    (double first, double second) => first.CompareTo(second),
                     _ when IsNumber(a) && IsNumber(b) => TryNumber(a, culture, out var first) && TryNumber(b, culture, out var second)
                         ? first.CompareTo(second) : System.Convert.ToDouble(a).CompareTo(System.Convert.ToDouble(b)),
                     _ => CompareTextAndTypes(a, b)
@@ -389,6 +390,16 @@ public static class TableOperations
     private static bool TryNumber(object? value, CultureInfo culture, out decimal number)
     {
         const NumberStyles styles = NumberStyles.Float;
+        if (value is decimal exact)
+        {
+            number = exact;
+            return true;
+        }
+        if (value is long whole)
+        {
+            number = whole;
+            return true;
+        }
         if (IsNumber(value))
             return decimal.TryParse(TableData.Display(value), styles, CultureInfo.InvariantCulture, out number);
         var text = TableData.Display(value);

@@ -7,7 +7,14 @@
         x:CompileBindings="True"
         Title="Merge" Width="1280" Height="820" MinWidth="920" MinHeight="570"
         WindowStartupLocation="CenterScreen">
-  <Grid RowDefinitions="Auto,*,5,145,Auto">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" MinHeight="270" />
+      <RowDefinition Height="5" />
+      <RowDefinition Height="145" MinHeight="85" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
     <Border Grid.Row="0" Background="{DynamicResource PanelBackground}"
             BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="16,10">
       <Grid ColumnDefinitions="Auto,*,Auto">

@@ -290,8 +290,7 @@ public static class TableFiles
                         bool flag => flag,
                         double number => number,
                         long number when number is > -1_000_000_000_000_000 and < 1_000_000_000_000_000 => (double)number,
-                        decimal number when decimal.Round(number, 0) != number || Math.Abs(number) < 1_000_000_000_000_000m
-                            => (double)number,
+                        decimal number when FitsExcelPrecision(number) => (double)number,
                         DateTime date => date,
                         TimeSpan time => time,
                         _ => TableData.Display(value)
@@ -304,11 +303,22 @@ public static class TableFiles
         workbook.SaveAs(path);
     }
 
+    private static bool FitsExcelPrecision(decimal number)
+    {
+        // Excel хранит до 15 значащих десятичных цифр.
+        var formatted = ((double)number).ToString("G15", CultureInfo.InvariantCulture);
+        return decimal.TryParse(formatted, NumberStyles.Float, CultureInfo.InvariantCulture, out var roundTrip) &&
+               roundTrip == number;
+    }
+
     private static async Task WriteJsonAsync(string path, TableData table, TableFileOptions options, CancellationToken token,
         IProgress<WorkProgress>? progress)
     {
-        await using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptionsAsync);
-        await using var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        await using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous);
+        await using var json = new Utf8JsonWriter(stream, new JsonWriterOptions
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        });
         json.WriteStartArray();
         for (var row = 0; row < table.Rows.Count; row++)
         {
@@ -333,8 +343,6 @@ public static class TableFiles
         json.WriteEndArray();
         await json.FlushAsync(token).ConfigureAwait(false);
     }
-
-    private const System.IO.FileOptions FileOptionsAsync = System.IO.FileOptions.Asynchronous;
 
     private static char ParseDelimiter(string delimiter)
     {
