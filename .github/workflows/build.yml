@@ -1,0 +1,81 @@
+name: Build Merge
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            rid: win-x64
+            archive: Merge-win-x64.zip
+          - runner: ubuntu-24.04
+            rid: linux-x64
+            archive: Merge-linux-x64.tar.gz
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Install Linux display and fonts
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libx11-6 libice6 libsm6 libfontconfig1 fonts-dejavu-core xvfb xdotool xauth
+      - run: dotnet test Merge.slnx -c Release
+      - name: Publish
+        run: dotnet publish src/Merge.Desktop -c Release -r ${{ matrix.rid }} --self-contained -o artifacts/publish/${{ matrix.rid }}
+      - name: Start Windows application and archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $folder = 'artifacts/publish/win-x64'
+          $process = Start-Process -FilePath "$folder/Merge.exe" -PassThru
+          try {
+            for ($attempt = 0; $attempt -lt 50; $attempt++) {
+              Start-Sleep -Milliseconds 200
+              $process.Refresh()
+              if ($process.HasExited) { throw "Merge завершился с кодом $($process.ExitCode)" }
+              if ($process.MainWindowHandle -ne 0) { break }
+            }
+            if ($process.MainWindowHandle -eq 0) { throw 'Окно Merge не появилось' }
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id }
+          }
+          Copy-Item -LiteralPath 'samples' -Destination $folder -Recurse
+          Copy-Item -LiteralPath 'licenses' -Destination $folder -Recurse
+          Copy-Item -LiteralPath 'THIRD-PARTY-NOTICES.md' -Destination $folder
+          Compress-Archive -Path "$folder/*" -DestinationPath artifacts/Merge-win-x64.zip
+      - name: Start Linux application and archive
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          folder=artifacts/publish/linux-x64
+          xvfb-run -a bash -euo pipefail -c '
+            "$1/Merge" &
+            pid=$!
+            trap "kill $pid 2>/dev/null || true" EXIT
+            timeout 15s xdotool search --sync --onlyvisible --name "^Merge$"
+            kill -0 "$pid"
+          ' bash "$folder"
+          cp -r samples licenses THIRD-PARTY-NOTICES.md "$folder/"
+          tar -czf artifacts/Merge-linux-x64.tar.gz -C "$folder" .
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Merge-${{ matrix.rid }}
+          path: artifacts/${{ matrix.archive }}
+          if-no-files-found: error
+          compression-level: 0
