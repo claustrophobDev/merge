@@ -7,7 +7,7 @@ using DocumentFormat.OpenXml.Packaging;
 
 namespace Merge.Core;
 
-public sealed record FileOptions(bool HasHeader = true, string Delimiter = ";", string Encoding = "UTF-8",
+public sealed record TableFileOptions(bool HasHeader = true, string Delimiter = ";", string Encoding = "UTF-8",
     string? Sheet = null);
 
 public static class TableFiles
@@ -33,7 +33,7 @@ public static class TableFiles
             .Select(sheet => sheet.Name?.Value ?? "").ToArray();
     }
 
-    public static async Task<TableData> ReadAsync(string path, FileOptions options, CancellationToken token = default,
+    public static async Task<TableData> ReadAsync(string path, TableFileOptions options, CancellationToken token = default,
         IProgress<WorkProgress>? progress = null)
     {
         token.ThrowIfCancellationRequested();
@@ -47,7 +47,7 @@ public static class TableFiles
         };
     }
 
-    public static async Task WriteAsync(string path, TableData table, FileOptions options, bool overwrite = false,
+    public static async Task WriteAsync(string path, TableData table, TableFileOptions options, bool overwrite = false,
         CancellationToken token = default, IProgress<WorkProgress>? progress = null)
     {
         var target = Path.GetFullPath(path);
@@ -83,7 +83,7 @@ public static class TableFiles
 
     private static string Extension(string path) => Path.GetExtension(path).ToLowerInvariant();
 
-    private static async Task<TableData> ReadCsvAsync(string path, FileOptions options, CancellationToken token,
+    private static async Task<TableData> ReadCsvAsync(string path, TableFileOptions options, CancellationToken token,
         IProgress<WorkProgress>? progress)
     {
         var encoding = options.Encoding == "UTF-8" ? GetEncoding("UTF-8 BOM") : GetEncoding(options.Encoding);
@@ -120,7 +120,7 @@ public static class TableFiles
         return table.Build(token);
     }
 
-    private static TableData ReadExcel(string path, FileOptions options, CancellationToken token, IProgress<WorkProgress>? progress)
+    private static TableData ReadExcel(string path, TableFileOptions options, CancellationToken token, IProgress<WorkProgress>? progress)
     {
         using var workbook = new XLWorkbook(path);
         token.ThrowIfCancellationRequested();
@@ -176,7 +176,7 @@ public static class TableFiles
         return value;
     }
 
-    private static async Task<TableData> ReadJsonAsync(string path, FileOptions options, CancellationToken token,
+    private static async Task<TableData> ReadJsonAsync(string path, TableFileOptions options, CancellationToken token,
         IProgress<WorkProgress>? progress)
     {
         using var stream = File.OpenRead(path);
@@ -236,7 +236,7 @@ public static class TableFiles
         _ => value.Clone()
     };
 
-    private static void WriteCsv(string path, TableData table, FileOptions options, CancellationToken token,
+    private static void WriteCsv(string path, TableData table, TableFileOptions options, CancellationToken token,
         IProgress<WorkProgress>? progress)
     {
         using var writer = new StreamWriter(path, false, GetEncoding(options.Encoding));
@@ -261,7 +261,7 @@ public static class TableFiles
         }
     }
 
-    private static void WriteExcel(string path, TableData table, FileOptions options, CancellationToken token,
+    private static void WriteExcel(string path, TableData table, TableFileOptions options, CancellationToken token,
         IProgress<WorkProgress>? progress)
     {
         var firstDataRow = options.HasHeader ? 2 : 1;
@@ -304,7 +304,7 @@ public static class TableFiles
         workbook.SaveAs(path);
     }
 
-    private static async Task WriteJsonAsync(string path, TableData table, FileOptions options, CancellationToken token,
+    private static async Task WriteJsonAsync(string path, TableData table, TableFileOptions options, CancellationToken token,
         IProgress<WorkProgress>? progress)
     {
         await using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptionsAsync);

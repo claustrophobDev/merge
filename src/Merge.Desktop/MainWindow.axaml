@@ -1,0 +1,175 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Merge.Desktop"
+        xmlns:core="using:Merge.Core"
+        x:Class="Merge.Desktop.MainWindow"
+        x:DataType="local:WorkspaceViewModel"
+        x:CompileBindings="True"
+        Title="Merge" Width="1280" Height="820" MinWidth="920" MinHeight="570"
+        WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,*,5,145,Auto">
+    <Border Grid.Row="0" Background="{DynamicResource PanelBackground}"
+            BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="16,10">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBlock Text="Merge" FontSize="21" FontWeight="SemiBold"
+                     Foreground="{DynamicResource MergeAccent}" VerticalAlignment="Center" Margin="0,0,17,0" />
+          <Button Content="Открыть…" Classes="accent" Click="OpenClicked" IsEnabled="{Binding IsReady}"
+                  ToolTip.Tip="Открыть файлы (Ctrl+O)" />
+          <Button Content="Экспорт…" Click="ExportClicked" IsEnabled="{Binding CanExport}"
+                  ToolTip.Tip="Экспортировать таблицу (Ctrl+S)" />
+          <Button x:Name="UndoButton" Content="Отменить действие" Click="UndoClicked" IsEnabled="{Binding CanUndo}"
+                  ToolTip.Tip="Отменить последнее применение (Ctrl+Z)" />
+        </StackPanel>
+        <Button Grid.Column="2" x:Name="ThemeButton" Content="Тема" Click="ThemeClicked"
+                ToolTip.Tip="Переключить тему (Ctrl+Shift+T)" />
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="218" MinWidth="178" />
+        <ColumnDefinition Width="5" />
+        <ColumnDefinition Width="*" MinWidth="370" />
+        <ColumnDefinition Width="5" />
+        <ColumnDefinition Width="315" MinWidth="250" MaxWidth="535" />
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Background="{DynamicResource PanelBackground}" Padding="10,12">
+        <Grid RowDefinitions="Auto,*,Auto,Auto,*,Auto" IsEnabled="{Binding IsReady}">
+          <TextBlock Classes="section" Text="Открытые файлы" Margin="5,1,0,8" />
+          <ListBox Grid.Row="1" Classes="sidebar" ItemsSource="{Binding Documents}" SelectedItem="{Binding Active, Mode=TwoWay}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="local:TableDocument">
+                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <WrapPanel Grid.Row="2" Margin="0,6,0,10" ItemSpacing="6">
+            <Button Content="Закрыть" Click="CloseFileClicked" IsEnabled="{Binding CanEdit}" />
+            <Button Content="Импорт…" Click="ImportAgainClicked" IsEnabled="{Binding CanEdit}"
+                    ToolTip.Tip="Открыть этот файл с другими параметрами" />
+          </WrapPanel>
+          <Border Grid.Row="3" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,1,0,0" Padding="5,12,0,8">
+            <TextBlock Classes="section" Text="Сохранённые сценарии" />
+          </Border>
+          <ListBox Grid.Row="4" x:Name="ScenarioList" Classes="sidebar" ItemsSource="{Binding Scenarios}"
+                   SelectionChanged="ScenarioSelected" DoubleTapped="ScenarioDoubleTapped">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="core:SavedScenario">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <WrapPanel Grid.Row="5" ItemSpacing="6" Margin="0,8,0,0">
+            <Button x:Name="RunScenarioButton" Content="Запустить…" Click="RunScenarioClicked" />
+            <Button x:Name="DeleteScenarioButton" Content="Удалить…" Click="DeleteScenarioClicked" />
+          </WrapPanel>
+        </Grid>
+      </Border>
+
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
+
+      <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*">
+        <Border Padding="14,10" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding Title}"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="16" FontWeight="SemiBold" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" IsEnabled="{Binding CanEdit}">
+              <TextBox x:Name="SearchBox" Width="138" PlaceholderText="Поиск по таблице" KeyDown="SearchKeyDown" />
+              <Button Content="Найти" Click="SearchClicked" ToolTip.Tip="Поиск по всем столбцам (Ctrl+F)" />
+              <Button Content="Сброс" Click="ClearSearchClicked" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <Border Grid.Row="1" IsVisible="{Binding HasPreview}" Background="{DynamicResource PreviewBackground}"
+                Padding="14,8" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Предпросмотр" Classes="section" Foreground="{DynamicResource MergeAccent}" />
+              <TextBlock Text="{Binding PreviewStatus}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Button Content="Сбросить" Click="DismissPreviewClicked" IsEnabled="{Binding IsReady}" />
+              <Button x:Name="ApplyButton" Content="Применить" Classes="accent" Click="ApplyClicked" IsEnabled="{Binding CanApply}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <DataGrid Grid.Row="2" x:Name="TableGrid" IsVisible="{Binding HasTable}"
+                  AutomationProperties.Name="Данные таблицы"
+                  IsReadOnly="True" AutoGenerateColumns="False" CanUserSortColumns="False"
+                  CanUserReorderColumns="False" CanUserResizeColumns="True"
+                  HeadersVisibility="Column" GridLinesVisibility="All" RowHeight="28" ColumnHeaderHeight="32"
+                  HorizontalGridLinesBrush="{DynamicResource PanelBorder}"
+                  VerticalGridLinesBrush="{DynamicResource PanelBorder}" />
+        <StackPanel Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="9"
+                    IsVisible="{Binding !HasTable}">
+          <TextBlock Text="Откройте таблицу" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Text="Перетащите сюда XLSX, CSV или JSON" Classes="muted" HorizontalAlignment="Center" />
+          <Button Content="Выбрать файлы…" Click="OpenClicked" IsEnabled="{Binding IsReady}"
+                  HorizontalAlignment="Center" Margin="0,5,0,0" />
+        </StackPanel>
+        <TextBlock Grid.Row="2" Text="В таблице нет строк" x:Name="EmptyRows"
+                   Classes="muted" IsVisible="False" IsHitTestVisible="False" HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+      </Grid>
+
+      <GridSplitter Grid.Column="3" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
+
+      <Border Grid.Column="4" Background="{DynamicResource PanelBackground}">
+        <Grid RowDefinitions="Auto,*,Auto" IsEnabled="{Binding CanEdit}">
+          <StackPanel Margin="14,13,14,10" Spacing="7">
+            <TextBlock Classes="section" Text="Операция" />
+            <ComboBox x:Name="OperationPicker" Classes="editor" SelectionChanged="OperationSelected"
+                      AutomationProperties.Name="Операция" />
+          </StackPanel>
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="OperationFields" Margin="14,2,14,12" Spacing="10" />
+          </ScrollViewer>
+          <Border Grid.Row="2" Padding="14,10" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,1,0,0">
+            <StackPanel Spacing="7">
+              <Button x:Name="PreviewButton" Content="Предпросмотр" Classes="accent" Click="PreviewClicked"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+              <Button Content="Сохранить сценарий…" Click="SaveScenarioClicked" IsEnabled="{Binding CanSaveScenario}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <GridSplitter Grid.Row="2" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
+
+    <Grid Grid.Row="3" RowDefinitions="Auto,*" Background="{DynamicResource PanelBackground}">
+      <TextBlock Text="Журнал обработки" Classes="section" Margin="15,7,0,5" />
+      <DataGrid Grid.Row="1" ItemsSource="{Binding History}" HeadersVisibility="Column" IsReadOnly="True"
+                CanUserSortColumns="False" RowHeight="25" ColumnHeaderHeight="27" AutoGenerateColumns="False"
+                AutomationProperties.Name="Журнал обработки">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Время" Width="126"
+                              Binding="{ReflectionBinding Time, StringFormat='{}{0:dd.MM HH:mm:ss}'}" />
+          <DataGridTextColumn Header="Действие" Width="190" Binding="{ReflectionBinding Action}" />
+          <DataGridTextColumn Header="Таблица" Width="180" Binding="{ReflectionBinding Table}" />
+          <DataGridTextColumn Header="Строк" Width="70" Binding="{ReflectionBinding Rows}" />
+          <DataGridTextColumn Header="Результат" Width="*" Binding="{ReflectionBinding Result}" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </Grid>
+
+    <Border Grid.Row="4" Padding="14,6" Background="{DynamicResource PanelBackground}"
+            BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" MinHeight="32">
+        <TextBlock Text="{Binding Status}" IsVisible="{Binding IsReady}" ToolTip.Tip="{Binding Status}"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <Grid ColumnDefinitions="*,130,Auto" ColumnSpacing="9" IsVisible="{Binding IsBusy}">
+          <TextBlock Text="{Binding WorkStatus}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" VerticalAlignment="Center"
+                       IsIndeterminate="{Binding IsIndeterminate}" Value="{Binding Percent}" />
+          <Button Grid.Column="2" Content="Прервать" Click="CancelClicked" IsEnabled="{Binding CanCancel}" />
+        </Grid>
+        <TextBlock Grid.Column="1" Text="{Binding Counters}" Classes="muted" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

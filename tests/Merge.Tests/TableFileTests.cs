@@ -86,7 +86,7 @@ public sealed class TableFileTests : IDisposable
             book.SaveAs(path);
         }
 
-        Assert.Equal(["Первый", "Цены"], TableFiles.ReadSheets(path));
+        Assert.Equal(["Первый", "Цены"], TableFiles.ReadSheets(path, TestContextToken));
         var table = await TableFiles.ReadAsync(path, new(Sheet: "Цены"), TestContextToken);
         Assert.Equal(new object?[] { "00045", 42.5 }, table.Rows[0]);
         Assert.Equal(new object?[] { "00012", 68.5 }, table.Rows[1]);
@@ -110,7 +110,25 @@ public sealed class TableFileTests : IDisposable
         Assert.Single(Directory.GetFiles(_directory));
     }
 
-    private static CancellationToken TestContextToken => CancellationToken.None;
+    [Fact]
+    public async Task DemonstrationFilesProduceEightCheapestOffers()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "samples");
+        var excel = await TableFiles.ReadAsync(Path.Combine(folder, "price-sever.xlsx"), new(Sheet: "Текущий прайс"), TestContextToken);
+        var csv = await TableFiles.ReadAsync(Path.Combine(folder, "price-volna.csv"), new(Delimiter: TableFiles.AutoDelimiter), TestContextToken);
+        var json = await TableFiles.ReadAsync(Path.Combine(folder, "price-mayak.json"), new(), TestContextToken);
+        var append = new TableOperation(OperationKind.Append);
+        var combined = TableOperations.Run(excel, append, csv, TestContextToken).Table;
+        combined = TableOperations.Run(combined, append, json, TestContextToken).Table;
+        var result = TableOperations.Run(combined, new(OperationKind.MinimumPrice, ["Артикул", "Цена"]), token: TestContextToken);
+
+        Assert.Equal(8, result.Table.Rows.Count);
+        Assert.Equal(4, result.Warnings);
+        var winner = Assert.Single(result.Table.Rows, row => TableData.Display(row[0]) == "00017");
+        Assert.Equal("Волна", winner[3]);
+    }
+
+    private static CancellationToken TestContextToken => TestContext.Current.CancellationToken;
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 }
